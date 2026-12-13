@@ -84,12 +84,13 @@ function hook(){const depth=S.bob.y-455;S.fish={...pickFish(depth)};
  if(S.perfect){burst(S.bob.x,S.bob.y,'#ffd93d',22);tone(1568,.25,'sine',.1,400);}
  say((S.perfect?'★ PERFECT HOOK! ':'')+'Hooked a '+S.fish.n+'! Hold to reel — keep tension in the green!');}
 function land(){const f=S.fish;S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);
+ const newSpecies=recordSpecies(f);
  const streakBonus=1+Math.min(5,S.streak-1)*0.08; // a hot hand is worth up to +40%
  const val=Math.round(f.v*(0.7+f.kg/f.w[1])*(S.perfect?1.25:1)*streakBonus);
  S.coins+=val;S.score+=val;S.caught.push(f);
  S.log.unshift(`${f.n} · ${f.kg} kg · +${val} coins${S.streak>1?' · 🔥×'+S.streak:''}`);
  localStorage.setItem('senjaCoins',S.coins);sCoin();
- say(`Caught ${f.n} (${f.kg} kg) +${val} coins!${S.streak>1?' Streak ×'+S.streak+'!':''}`);
+ say(`Caught ${f.n} (${f.kg} kg) +${val} coins!${S.streak>1?' Streak ×'+S.streak+'!':''}${newSpecies?' 📖 New species in your album (C)!':''}`);
  S.fish=null;S.bob=null;S.mode='idle';burst(340,430,'#ffd93d',26);}
 function burst(bx,by,c,n){for(let i=0;i<n;i++)S.splash.push({x:bx,y:by,vx:R(-3,3),vy:R(-5,-1),l:1,c});}
 let last=performance.now();
@@ -227,7 +228,7 @@ function hud(){x.textAlign='left';
   x.fillStyle='rgba(90,40,0,.72)';rr(490,16,300,38,19);x.fill();
   x.fillStyle='#ffd93d';x.fillText('✨ GOLDEN MINUTE — rare fish wake!',640,41);x.textAlign='left';}
  x.fillStyle='rgba(255,255,255,.75)';x.font='16px Georgia';
- x.fillText('SPACE/click: cast · hook · hold to reel    B: shop',18,702);}
+ x.fillText('SPACE/click: cast · hook · hold to reel    B: shop    C: species album',18,702);}
 function panel(title,lines){const step=lines.length>8?34:38;
  x.fillStyle='rgba(14,8,34,.78)';rr(340,104,600,500,24);x.fill();
  x.strokeStyle='#ffd93d';x.lineWidth=3;rr(340,104,600,500,24);x.stroke();
@@ -257,7 +258,60 @@ function draw(){scene();hud();
    x.font='17px Georgia';x.fillStyle='#ffe9a8';
    x.fillText(owned?'✓ Owned':it.d+'  ·  🪙 '+it.p,640,y+66);});
   x.fillStyle='#ffd93d';rr(560,520,160,50,14);x.fill();
-  x.fillStyle='#2b1055';x.font='bold 21px Georgia';x.fillText('Close (B)',640,552);x.textAlign='left';}}
+  x.fillStyle='#2b1055';x.font='bold 21px Georgia';x.fillText('Close (B)',640,552);x.textAlign='left';}
+ if(S.album)drawAlbum();}
+// ---- Species album -------------------------------------------------------
+// Every species ever landed is remembered between days. Pressing C opens a
+// field-journal page: discovered fish in full colour with their best known
+// weight, undiscovered ones as silhouettes with only a depth hint, so the
+// album doubles as a treasure map for the fish still missing.
+S.album=false;
+S.collection=JSON.parse(localStorage.getItem('senjaCollection')||'{}');
+function recordSpecies(f){
+ const first=!S.collection[f.n];
+ if(first||f.kg>S.collection[f.n])S.collection[f.n]=f.kg;
+ localStorage.setItem('senjaCollection',JSON.stringify(S.collection));
+ return first;
+}
+addEventListener('keydown',e=>{
+ if(e.code==='KeyC'&&(S.mode==='idle'||S.mode==='title'||S.mode==='over')){
+  S.album=!S.album;audio();
+ }
+ if(e.code==='Escape')S.album=false;
+});
+cv.addEventListener('mousedown',()=>{if(S.album)S.album=false;});
+function depthHint(f){
+ const mid=(f.d[0]+f.d[1])/2;
+ if(mid<110)return 'shallow water, short casts';
+ if(mid<210)return 'mid-lake, a firm cast';
+ if(mid<300)return 'deep water, cast far';
+ return 'the far dark, full power only';
+}
+function drawAlbum(){
+ x.fillStyle='rgba(10,6,28,.92)';rr(190,64,900,592,26);x.fill();
+ x.strokeStyle='#ffd93d';x.lineWidth=3;rr(190,64,900,592,26);x.stroke();
+ x.textAlign='center';x.fillStyle='#ffd93d';x.font='bold 42px Georgia';
+ x.fillText('📖 Species Album',640,128);
+ const found=FISH.filter(f=>S.collection[f.n]).length;
+ x.fillStyle='#fff';x.font='20px Georgia';
+ x.fillText(found+' of '+FISH.length+' species discovered at Senja Lake',640,162);
+ FISH.forEach((f,i)=>{
+  const col=i%4,row=Math.floor(i/4);
+  const cx=302+col*225,cy=252+row*196,known=!!S.collection[f.n];
+  x.fillStyle=known?'rgba(255,217,61,.13)':'rgba(255,255,255,.05)';
+  rr(cx-102,cy-72,204,168,18);x.fill();
+  if(known)drawFish(cx,cy-18,1.05,f,false);
+  else drawFish(cx,cy-18,1.05,{c:'#241a44',c2:'#17102e'},false);
+  x.fillStyle=known?'#ffe9a8':'rgba(255,255,255,.45)';
+  x.font='bold 19px Georgia';
+  x.fillText(known?f.n:'? ? ?',cx,cy+44);
+  x.font='15px Georgia';x.fillStyle='rgba(255,255,255,.75)';
+  x.fillText(known?'best '+S.collection[f.n]+' kg · '+f.v+' coins':depthHint(f),cx,cy+70);
+ });
+ x.fillStyle='#ffd93d';x.font='bold 19px Georgia';
+ x.fillText(found===FISH.length?'🏆 The lake has shown you everything.':'Press C or click to close the album',640,632);
+ x.textAlign='left';
+}
 const shot=Q.get('shot');
 if(shot==='play'){startDay();S.coins=340;S.score=186;S.day=74;S.streak=3;S.bestStreak=3;S.perfect=true;
  S.caught=[FISH[0],FISH[4]];S.log=['Golden Koi · 2.6 kg · +74 coins','Sunny Perch · 0.8 kg · +9 coins'];
