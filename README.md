@@ -13,6 +13,8 @@ A complete, original fishing game built by an AI agent for the [make.fun](https:
 - **B** — lakeside shop: spend coins on a carbon rod (faster reeling, gentler tension) and glow bait (rare fish bite far more often).
 - The day lasts 2 minutes, and its last 30 seconds are the **golden minute**: rare fish wake and bite far more often. Your catch log, coin wallet and best day persist in localStorage.
 
+- **C** — species album: a field journal of all 8 species. Landed fish appear in colour with your best weight; the rest stay silhouettes with a depth hint, so the album is also a map to what you have not caught yet. Discoveries persist between days.
+
 ## The lake
 8 original species from Sunny Perch to the legendary Senja Leviathan, each with its own depth band, weight range and coin value. Sunset scene with animated water, sun reflection, birds, ripples, splashes and WebAudio sound effects — no external assets, works fully offline.
 
